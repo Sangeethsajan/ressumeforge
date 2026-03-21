@@ -10,6 +10,23 @@ import type {
   CompanyInsights,
   BaseResumeRow,
 } from "@/lib/types";
+import { generateDocx } from "@/lib/docx-generator";
+import { saveAs } from "file-saver";
+import dynamic from "next/dynamic";
+
+const ResumePDFDownloadButton = dynamic(
+  () => import("@/components/ResumePDFDownloadButton"),
+  { 
+    ssr: false, 
+    loading: () => (
+      <div style={{ flex: 1, display: "flex" }}>
+        <button className="btn btn-primary" style={{ width: "100%" }} disabled>
+          Loading PDF...
+        </button>
+      </div>
+    ) 
+  }
+);
 
 type GeneratingStage =
   | "idle"
@@ -65,6 +82,9 @@ export default function WorkspacePage() {
   // Save state
   const [saving, setSaving] = useState(false);
   const [saved, setSaved] = useState(false);
+
+  // DOCX download
+  const [downloadingDocx, setDownloadingDocx] = useState(false);
 
   // Load base resume
   const loadBaseResume = useCallback(async () => {
@@ -253,6 +273,20 @@ export default function WorkspacePage() {
       setGenError("Failed to save application");
     } finally {
       setSaving(false);
+    }
+  }
+
+  // Download DOCX
+  async function handleDownloadDocx() {
+    if (!tailoredResume) return;
+    setDownloadingDocx(true);
+    try {
+      const blob = await generateDocx(tailoredResume);
+      saveAs(blob, `${tailoredResume.contact.full_name.replace(/\s+/g, "_")}_Resume.docx`);
+    } catch (err) {
+      setGenError("Failed to generate DOCX file");
+    } finally {
+      setDownloadingDocx(false);
     }
   }
 
@@ -527,6 +561,19 @@ export default function WorkspacePage() {
             {/* Action buttons */}
             {tailoredResume && (
               <div className="animate-slide-up" style={{ display: "flex", flexDirection: "column", gap: "8px" }}>
+                <div style={{ display: "flex", gap: "8px" }}>
+                  <ResumePDFDownloadButton resume={tailoredResume} />
+
+                  <button
+                    onClick={handleDownloadDocx}
+                    className="btn btn-primary"
+                    disabled={downloadingDocx}
+                    style={{ flex: 1 }}
+                  >
+                    {downloadingDocx ? "Preparing..." : "📝 Download DOCX"}
+                  </button>
+                </div>
+
                 <button
                   onClick={handleCoverLetter}
                   className="btn btn-secondary"
