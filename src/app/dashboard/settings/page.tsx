@@ -3,6 +3,7 @@
 import { useState, useEffect, useCallback } from "react";
 import { createClient } from "@/lib/supabase/client";
 import type { BaseResumeRow, ProfileRow } from "@/lib/types";
+import { FileText, FolderOpen } from "lucide-react";
 
 export default function SettingsPage() {
   const supabase = createClient();
@@ -239,7 +240,7 @@ export default function SettingsPage() {
                 border: "1px solid var(--color-border)",
               }}
             >
-              <span style={{ fontSize: "24px" }}>📄</span>
+              <FileText className="w-6 h-6 text-primary" />
               <div style={{ flex: 1 }}>
                 <div style={{ fontSize: "14px", fontWeight: 500 }}>
                   {baseResume.original_file_name || "resume"}
@@ -266,9 +267,9 @@ export default function SettingsPage() {
               <label
                 htmlFor="resume-reupload"
                 className="btn btn-secondary"
-                style={{ cursor: "pointer" }}
+                style={{ cursor: "pointer", display: "flex", alignItems: "center" }}
               >
-                {uploading ? "Uploading..." : "📁 Re-upload"}
+                {uploading ? "Uploading..." : <><FolderOpen className="w-4 h-4 mr-2 inline" /> Re-upload</>}
                 <input
                   id="resume-reupload"
                   type="file"
@@ -301,9 +302,9 @@ export default function SettingsPage() {
             <label
               htmlFor="resume-first-upload"
               className="btn btn-primary"
-              style={{ cursor: "pointer" }}
+              style={{ cursor: "pointer", display: "flex", alignItems: "center" }}
             >
-              {uploading ? "Parsing..." : "📁 Upload Resume"}
+              {uploading ? "Parsing..." : <><FolderOpen className="w-4 h-4 mr-2 inline" /> Upload Resume</>}
               <input
                 id="resume-first-upload"
                 type="file"

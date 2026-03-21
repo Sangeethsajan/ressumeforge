@@ -2,6 +2,7 @@
 
 import { useState } from "react";
 import { createClient } from "@/lib/supabase/client";
+import { Hammer } from "lucide-react";
 
 type Stage = "email" | "sending" | "otp" | "verifying" | "error";
 
@@ -118,10 +119,10 @@ export default function LoginPage() {
                 display: "flex",
                 alignItems: "center",
                 justifyContent: "center",
-                fontSize: "20px",
+                color: "white",
               }}
             >
-              ⚒
+              <Hammer className="w-5 h-5" />
             </div>
             <h1
               style={{

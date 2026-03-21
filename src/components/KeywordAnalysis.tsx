@@ -1,6 +1,7 @@
 "use client";
 
 import type { KeywordAnalysis } from "@/lib/types";
+import { Check, X, Lightbulb } from "lucide-react";
 
 export default function KeywordAnalysisCard({
   analysis,
@@ -68,8 +69,8 @@ export default function KeywordAnalysisCard({
       {/* Matched */}
       {matched_keywords.length > 0 && (
         <div>
-          <div style={{ fontSize: "12px", fontWeight: 500, marginBottom: "6px", color: "var(--color-success)" }}>
-            ✓ Matched Keywords
+          <div style={{ display: "flex", alignItems: "center", gap: "4px", fontSize: "12px", fontWeight: 500, marginBottom: "6px", color: "var(--color-success)" }}>
+            <Check className="w-4 h-4" /> Matched Keywords
           </div>
           <div style={{ display: "flex", flexWrap: "wrap", gap: "4px" }}>
             {matched_keywords.map((kw) => (
@@ -84,8 +85,8 @@ export default function KeywordAnalysisCard({
       {/* Missing */}
       {missing_keywords.length > 0 && (
         <div>
-          <div style={{ fontSize: "12px", fontWeight: 500, marginBottom: "6px", color: "var(--color-danger)" }}>
-            ✗ Missing Keywords
+          <div style={{ display: "flex", alignItems: "center", gap: "4px", fontSize: "12px", fontWeight: 500, marginBottom: "6px", color: "var(--color-danger)" }}>
+            <X className="w-4 h-4" /> Missing Keywords
           </div>
           <div style={{ display: "flex", flexWrap: "wrap", gap: "4px" }}>
             {missing_keywords.map((kw) => (
@@ -116,8 +117,8 @@ export default function KeywordAnalysisCard({
       {/* Suggestions */}
       {suggestions.length > 0 && (
         <div>
-          <div style={{ fontSize: "12px", fontWeight: 500, marginBottom: "6px", color: "var(--color-warning)" }}>
-            💡 Suggestions
+          <div style={{ display: "flex", alignItems: "center", gap: "4px", fontSize: "12px", fontWeight: 500, marginBottom: "6px", color: "var(--color-warning)" }}>
+            <Lightbulb className="w-4 h-4" /> Suggestions
           </div>
           <ul style={{ paddingLeft: "16px", color: "var(--color-text-muted)", fontSize: "12px" }}>
             {suggestions.map((s, i) => (

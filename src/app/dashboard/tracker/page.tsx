@@ -10,6 +10,7 @@ import type {
   ResumeData,
   KeywordAnalysis,
 } from "@/lib/types";
+import { ClipboardList, Link as LinkIcon, Trash2 } from "lucide-react";
 
 const STATUS_OPTIONS: ApplicationStatus[] = [
   "draft",
@@ -181,7 +182,7 @@ export default function TrackerPage() {
             color: "var(--color-text-muted)",
           }}
         >
-          <div style={{ fontSize: "36px", marginBottom: "12px" }}>📋</div>
+          <ClipboardList className="w-10 h-10 mx-auto text-muted mb-3" />
           <p>No applications yet. Generate a tailored resume from the Workspace to get started!</p>
         </div>
       ) : (
@@ -283,9 +284,9 @@ export default function TrackerPage() {
                         target="_blank"
                         rel="noopener noreferrer"
                         className="btn btn-secondary"
-                        style={{ fontSize: "12px" }}
+                        style={{ fontSize: "12px", display: "flex", alignItems: "center" }}
                       >
-                        🔗 Job Post
+                        <LinkIcon className="w-4 h-4 mr-2 inline" /> Job Post
                       </a>
                     )}
 
@@ -295,9 +296,9 @@ export default function TrackerPage() {
                         deleteApplication(app.id);
                       }}
                       className="btn btn-danger"
-                      style={{ fontSize: "12px", marginLeft: "auto" }}
+                      style={{ fontSize: "12px", marginLeft: "auto", display: "flex", alignItems: "center" }}
                     >
-                      🗑 Delete
+                      <Trash2 className="w-4 h-4 mr-2 inline" /> Delete
                     </button>
                   </div>
 

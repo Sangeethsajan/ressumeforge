@@ -2,7 +2,7 @@ import { Document, Packer, Paragraph, TextRun, HeadingLevel, BorderStyle, Alignm
 import { ResumeData } from "@/lib/types";
 
 export async function generateDocx(resume: ResumeData): Promise<Blob> {
-  const sections: any[] = [];
+  const sections: Paragraph[] = [];
 
   // 1. Header (Contact Info)
   sections.push(

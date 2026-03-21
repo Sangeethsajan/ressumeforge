@@ -3,11 +3,13 @@
 import { useState, useEffect } from "react";
 import { usePathname, useRouter } from "next/navigation";
 import { createClient } from "@/lib/supabase/client";
+import { ThemeToggle } from "@/components/ThemeToggle";
+import { Zap, BarChart, Settings, Hammer, Menu, LogOut } from "lucide-react";
 
 const NAV_ITEMS = [
-  { href: "/dashboard", label: "Workspace", icon: "⚡" },
-  { href: "/dashboard/tracker", label: "Tracker", icon: "📊" },
-  { href: "/dashboard/settings", label: "Settings", icon: "⚙️" },
+  { href: "/dashboard", label: "Workspace", icon: <Zap className="w-4 h-4" /> },
+  { href: "/dashboard/tracker", label: "Tracker", icon: <BarChart className="w-4 h-4" /> },
+  { href: "/dashboard/settings", label: "Settings", icon: <Settings className="w-4 h-4" /> },
 ];
 
 export default function DashboardLayout({
@@ -54,10 +56,10 @@ export default function DashboardLayout({
 
       {/* Sidebar */}
       <aside
+        className="sidebar glass"
         style={{
           width: "240px",
           flexShrink: 0,
-          background: "var(--color-surface)",
           borderRight: "1px solid var(--color-border)",
           display: "flex",
           flexDirection: "column",
@@ -69,7 +71,6 @@ export default function DashboardLayout({
           transition: "left 0.2s ease",
           overflowY: "auto",
         }}
-        className="sidebar"
       >
         {/* Logo */}
         <div
@@ -95,10 +96,10 @@ export default function DashboardLayout({
                 display: "flex",
                 alignItems: "center",
                 justifyContent: "center",
-                fontSize: "16px",
+                color: "white",
               }}
             >
-              ⚒
+              <Hammer className="w-5 h-5" />
             </div>
             <span style={{ fontSize: "16px", fontWeight: 600 }}>
               Resume<span className="gradient-text">Forge</span>
@@ -136,7 +137,7 @@ export default function DashboardLayout({
                 marginBottom: "2px",
               }}
             >
-              <span style={{ fontSize: "16px" }}>{item.icon}</span>
+              <span style={{ display: "flex", alignItems: "center", justifyContent: "center" }}>{item.icon}</span>
               {item.label}
             </a>
           ))}
@@ -190,6 +191,7 @@ export default function DashboardLayout({
                 {userEmail || "Loading..."}
               </div>
             </div>
+            <ThemeToggle />
           </div>
           <button
             onClick={handleLogout}
@@ -199,9 +201,12 @@ export default function DashboardLayout({
               fontSize: "13px",
               justifyContent: "flex-start",
               color: "var(--color-text-muted)",
+              display: "flex",
+              alignItems: "center",
+              gap: "8px"
             }}
           >
-            ↪ Sign out
+            <LogOut className="w-4 h-4" /> Sign out
           </button>
         </div>
       </aside>
@@ -210,13 +215,13 @@ export default function DashboardLayout({
       <div className="main-content" style={{ flex: 1, display: "flex", flexDirection: "column" }}>
         {/* Top bar (mobile) */}
         <header
+          className="glass"
           style={{
             height: "56px",
             borderBottom: "1px solid var(--color-border)",
             display: "flex",
             alignItems: "center",
             padding: "0 16px",
-            background: "var(--color-surface)",
             position: "sticky",
             top: 0,
             zIndex: 30,
@@ -225,9 +230,9 @@ export default function DashboardLayout({
           <button
             onClick={() => setSidebarOpen(true)}
             className="btn btn-ghost mobile-menu-btn"
-            style={{ marginRight: "12px" }}
+            style={{ marginRight: "12px", padding: "8px" }}
           >
-            ☰
+            <Menu className="w-5 h-5" />
           </button>
           <div style={{ display: "flex", alignItems: "center", gap: "8px" }}>
             <span style={{ fontSize: "14px", fontWeight: 500 }}>
@@ -262,11 +267,14 @@ export default function DashboardLayout({
                   transition: "all 0.15s ease",
                 }}
               >
-                <span style={{ fontSize: "14px" }}>{item.icon}</span>
+                <span style={{ display: "flex", alignItems: "center", justifyContent: "center" }}>{item.icon}</span>
                 {item.label}
               </a>
             ))}
           </nav>
+          <div className="md:hidden ml-auto">
+            <ThemeToggle />
+          </div>
         </header>
 
         {/* Page content */}

@@ -3,6 +3,7 @@
 import { PDFDownloadLink } from "@react-pdf/renderer";
 import { CleanMinimalPDF } from "@/components/PDFTemplates/CleanMinimal";
 import { ResumeData } from "@/lib/types";
+import { FileText } from "lucide-react";
 
 export default function ResumePDFDownloadButton({ resume }: { resume: ResumeData }) {
   return (
@@ -12,14 +13,13 @@ export default function ResumePDFDownloadButton({ resume }: { resume: ResumeData
         fileName={`${resume.contact?.full_name?.replace(/\s+/g, "_") || "Tailored"}_Resume.pdf`}
         style={{ flex: 1, textDecoration: "none", display: "flex" }}
       >
-        {/* @ts-ignore */}
         {({ loading }) => (
           <button
             className="btn btn-primary"
             disabled={loading}
-            style={{ width: "100%" }}
+            style={{ width: "100%", display: "flex", alignItems: "center", justifyContent: "center", gap: "8px" }}
           >
-            {loading ? "Preparing PDF..." : "📄 Download PDF"}
+            {loading ? "Preparing PDF..." : <><FileText className="w-4 h-4" /> Download PDF</>}
           </button>
         )}
       </PDFDownloadLink>

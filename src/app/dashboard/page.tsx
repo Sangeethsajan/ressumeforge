@@ -13,6 +13,7 @@ import type {
 import { generateDocx } from "@/lib/docx-generator";
 import { saveAs } from "file-saver";
 import dynamic from "next/dynamic";
+import { FileText, FolderOpen, Sparkles, FileEdit, Mic, Check, Save, ClipboardCheck, Lightbulb, Building } from "lucide-react";
 
 const ResumePDFDownloadButton = dynamic(
   () => import("@/components/ResumePDFDownloadButton"),
@@ -283,7 +284,7 @@ export default function WorkspacePage() {
     try {
       const blob = await generateDocx(tailoredResume);
       saveAs(blob, `${tailoredResume.contact.full_name.replace(/\s+/g, "_")}_Resume.docx`);
-    } catch (err) {
+    } catch {
       setGenError("Failed to generate DOCX file");
     } finally {
       setDownloadingDocx(false);
@@ -340,10 +341,10 @@ export default function WorkspacePage() {
                   display: "flex",
                   alignItems: "center",
                   justifyContent: "center",
-                  fontSize: "36px",
+                  color: "var(--color-primary)",
                 }}
               >
-                📄
+                <FileText className="w-8 h-8" />
               </div>
               <div style={{ textAlign: "center" }}>
                 <h2 style={{ fontSize: "20px", fontWeight: 600, marginBottom: "8px" }}>
@@ -365,7 +366,9 @@ export default function WorkspacePage() {
                     Parsing resume...
                   </>
                 ) : (
-                  "📁 Choose File"
+                  <>
+                    <FolderOpen className="w-4 h-4 mr-2 inline" /> Choose File
+                  </>
                 )}
                 <input
                   id="resume-upload"
@@ -430,9 +433,10 @@ export default function WorkspacePage() {
                           ? "var(--color-text)"
                           : "var(--color-text-muted)",
                       borderRadius: "6px",
+                      display: "flex", alignItems: "center", justifyContent: "center", gap: "6px"
                     }}
                   >
-                    Tailored ✨
+                    Tailored <Sparkles className="w-3 h-3" />
                   </button>
                 </div>
               )}
@@ -519,7 +523,7 @@ export default function WorkspacePage() {
                   {STAGE_LABELS[stage]}
                 </>
               ) : (
-                "✨ Generate Tailored Resume"
+                <><Sparkles className="w-4 h-4 inline mr-2" /> Generate Tailored Resume</>
               )}
             </button>
 
@@ -551,8 +555,8 @@ export default function WorkspacePage() {
 
             {changesSummary && (
               <div className="card animate-slide-up" style={{ padding: "16px", marginBottom: "20px" }}>
-                <div style={{ fontSize: "12px", fontWeight: 500, color: "var(--color-text-muted)", marginBottom: "6px" }}>
-                  📝 Changes Summary
+                <div style={{ display: "flex", alignItems: "center", gap: "6px", fontSize: "12px", fontWeight: 500, color: "var(--color-text-muted)", marginBottom: "6px" }}>
+                  <FileEdit className="w-4 h-4" /> Changes Summary
                 </div>
                 <p style={{ fontSize: "13px", color: "var(--color-text-muted)" }}>{changesSummary}</p>
               </div>
@@ -570,7 +574,7 @@ export default function WorkspacePage() {
                     disabled={downloadingDocx}
                     style={{ flex: 1 }}
                   >
-                    {downloadingDocx ? "Preparing..." : "📝 Download DOCX"}
+                    {downloadingDocx ? "Preparing..." : <><FileEdit className="w-4 h-4 inline mr-2" /> Download DOCX</>}
                   </button>
                 </div>
 
@@ -586,7 +590,7 @@ export default function WorkspacePage() {
                       Generating...
                     </>
                   ) : (
-                    "📝 Generate Cover Letter"
+                    <><FileEdit className="w-4 h-4 inline mr-2" /> Generate Cover Letter</>
                   )}
                 </button>
 
@@ -602,7 +606,7 @@ export default function WorkspacePage() {
                       Generating...
                     </>
                   ) : (
-                    "🎤 Interview Prep"
+                    <><Mic className="w-4 h-4 inline mr-2" /> Interview Prep</>
                   )}
                 </button>
 
@@ -612,7 +616,7 @@ export default function WorkspacePage() {
                   disabled={saving || saved}
                   style={{ width: "100%" }}
                 >
-                  {saved ? "✓ Saved to Tracker" : saving ? "Saving..." : "💾 Save to Tracker"}
+                  {saved ? <><Check className="w-4 h-4 inline mr-2" /> Saved to Tracker</> : saving ? "Saving..." : <><Save className="w-4 h-4 inline mr-2" /> Save to Tracker</>}
                 </button>
               </div>
             )}
@@ -627,7 +631,7 @@ export default function WorkspacePage() {
                     onClick={() => navigator.clipboard.writeText(coverLetter)}
                     style={{ fontSize: "12px" }}
                   >
-                    📋 Copy
+                    <ClipboardCheck className="w-3 h-3 inline mr-1" /> Copy
                   </button>
                 </div>
                 <div style={{ fontSize: "13px", lineHeight: 1.7, color: "var(--color-text-muted)", whiteSpace: "pre-wrap" }}>
@@ -653,8 +657,8 @@ export default function WorkspacePage() {
                           <div style={{ fontWeight: 500, fontSize: "13px", marginBottom: "4px" }}>
                             {i + 1}. {q.question}
                           </div>
-                          <div style={{ fontSize: "12px", color: "var(--color-text-muted)", paddingLeft: "16px" }}>
-                            💡 {q.suggested_approach}
+                          <div style={{ display: "flex", gap: "6px", fontSize: "12px", color: "var(--color-text-muted)", paddingLeft: "16px" }}>
+                            <Lightbulb className="w-4 h-4 flex-shrink-0" /> <span>{q.suggested_approach}</span>
                           </div>
                         </div>
                       )
@@ -674,8 +678,8 @@ export default function WorkspacePage() {
                           <div style={{ fontWeight: 500, fontSize: "13px", marginBottom: "4px" }}>
                             {i + 1}. {q.question}
                           </div>
-                          <div style={{ fontSize: "12px", color: "var(--color-text-muted)", paddingLeft: "16px" }}>
-                            💡 {q.suggested_approach}
+                          <div style={{ display: "flex", gap: "6px", fontSize: "12px", color: "var(--color-text-muted)", paddingLeft: "16px" }}>
+                            <Lightbulb className="w-4 h-4 flex-shrink-0" /> <span>{q.suggested_approach}</span>
                           </div>
                         </div>
                       )
@@ -714,8 +718,8 @@ export default function WorkspacePage() {
             background: "var(--color-surface)",
           }}
         >
-          <h3 style={{ fontSize: "13px", fontWeight: 600, marginBottom: "8px" }}>
-            🏢 Company Insights
+          <h3 style={{ display: "flex", alignItems: "center", gap: "6px", fontSize: "13px", fontWeight: 600, marginBottom: "8px" }}>
+            <Building className="w-4 h-4" /> Company Insights
           </h3>
           <p style={{ fontSize: "13px", color: "var(--color-text-muted)", marginBottom: "8px" }}>
             {companyInsights.summary}
