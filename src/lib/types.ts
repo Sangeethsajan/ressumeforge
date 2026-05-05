@@ -144,6 +144,7 @@ export interface ProfileRow {
   id: string;
   email: string;
   full_name: string | null;
+  contact_overrides: import("./contact-overrides").ContactOverrides | null;
   created_at: string;
   updated_at: string;
 }

@@ -3,7 +3,7 @@
 import { useState, useEffect, useCallback } from "react";
 import { createClient } from "@/lib/supabase/client";
 import type { BaseResumeRow, ProfileRow } from "@/lib/types";
-import { getContactOverrides, saveContactOverrides, ContactOverrides, ContactLink } from "@/lib/contact-overrides";
+import { ContactOverrides, ContactLink } from "@/lib/contact-overrides";
 import { FileText, FolderOpen, Plus, Trash2, Save, Link, User, Mail, Phone, MapPin } from "lucide-react";
 
 export default function SettingsPage() {
@@ -39,13 +39,13 @@ export default function SettingsPage() {
       setBaseResume(resumeRes.data as unknown as BaseResumeRow);
     }
 
-    // Load contact overrides from localStorage
-    const overrides = getContactOverrides();
-    setContactName(overrides.full_name);
-    setContactEmail(overrides.email);
-    setContactPhone(overrides.phone);
-    setContactLocation(overrides.location);
-    setContactLinks(overrides.links.length > 0 ? overrides.links : []);
+    // Load contact overrides from DB
+    const overrides = (profileRes.data?.contact_overrides ?? {}) as Partial<ContactOverrides>;
+    setContactName(overrides.full_name ?? "");
+    setContactEmail(overrides.email ?? "");
+    setContactPhone(overrides.phone ?? "");
+    setContactLocation(overrides.location ?? "");
+    setContactLinks(overrides.links?.length ? overrides.links : []);
 
     setLoading(false);
   }, [supabase]);
@@ -54,11 +54,14 @@ export default function SettingsPage() {
     loadData();
   }, [loadData]);
 
-  function handleSaveContact(e: React.FormEvent) {
+  async function handleSaveContact(e: React.FormEvent) {
     e.preventDefault();
     setSavingContact(true);
     setError("");
     setSuccess("");
+
+    const { data: { user } } = await supabase.auth.getUser();
+    if (!user) { setSavingContact(false); return; }
 
     const overrides: ContactOverrides = {
       full_name: contactName,
@@ -67,9 +70,18 @@ export default function SettingsPage() {
       location: contactLocation,
       links: contactLinks.filter((l) => l.text.trim() || l.url.trim()),
     };
-    saveContactOverrides(overrides);
-    setSuccess("Contact info saved!");
-    setTimeout(() => setSuccess(""), 3000);
+
+    const { error: saveError } = await supabase
+      .from("profiles")
+      .update({ contact_overrides: overrides, updated_at: new Date().toISOString() })
+      .eq("id", user.id);
+
+    if (saveError) {
+      setError("Failed to save contact info.");
+    } else {
+      setSuccess("Contact info saved!");
+      setTimeout(() => setSuccess(""), 3000);
+    }
     setSavingContact(false);
   }
 

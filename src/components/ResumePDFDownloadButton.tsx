@@ -3,8 +3,9 @@
 import React, { useState, useEffect } from "react";
 import { ResumeData } from "@/lib/types";
 import { RESUME_TEMPLATES } from "@/lib/html-templates";
-import { getContactOverrides } from "@/lib/contact-overrides";
+import { ContactOverrides, EMPTY_OVERRIDES } from "@/lib/contact-overrides";
 import { LINK_SEP } from "@/lib/html-templates/types";
+import { createClient } from "@/lib/supabase/client";
 import { saveAs } from "file-saver";
 import { Download, Loader2, LayoutTemplate } from "lucide-react";
 
@@ -13,9 +14,7 @@ interface Props {
   companyName?: string;
 }
 
-/** Merges contact overrides from settings into resume data */
-function applyContactOverrides(resume: ResumeData): ResumeData {
-  const overrides = getContactOverrides();
+function applyContactOverrides(resume: ResumeData, overrides: ContactOverrides): ResumeData {
   const merged = { ...resume, contact: { ...resume.contact } };
 
   if (overrides.full_name) merged.contact.full_name = overrides.full_name;
@@ -23,7 +22,6 @@ function applyContactOverrides(resume: ResumeData): ResumeData {
   if (overrides.phone) merged.contact.phone = overrides.phone;
   if (overrides.location) merged.contact.location = overrides.location;
 
-  // When custom links are configured, clear ALL original link fields so they don't bleed through
   const links = overrides.links.filter((l) => l.text.trim() || l.url.trim());
   if (overrides.links.length > 0) {
     merged.contact.linkedin = undefined;
@@ -46,16 +44,52 @@ function applyContactOverrides(resume: ResumeData): ResumeData {
 export default function ResumePDFDownloadButton({ resume, companyName }: Props) {
   const [downloading, setDownloading] = useState(false);
   const [selectedTemplate, setSelectedTemplate] = useState("classic-professional");
+  const [overrides, setOverrides] = useState<ContactOverrides>(EMPTY_OVERRIDES);
 
-  // Load selected template from localStorage
   useEffect(() => {
-    const saved = localStorage.getItem("resumeforge-template");
-    if (saved && RESUME_TEMPLATES.some((t) => t.id === saved)) {
-      setSelectedTemplate(saved);
+    const supabase = createClient();
+    async function load() {
+      const { data: { user } } = await supabase.auth.getUser();
+      if (!user) return;
+      const { data } = await supabase
+        .from("profiles")
+        .select("contact_overrides, template_preference")
+        .eq("id", user.id)
+        .single();
+      if (data?.contact_overrides) {
+        setOverrides(data.contact_overrides as ContactOverrides);
+      }
     }
+    load();
+
+    // Load template preference from base_resumes
+    async function loadTemplate() {
+      const { data: { user } } = await supabase.auth.getUser();
+      if (!user) return;
+      const { data } = await supabase
+        .from("base_resumes")
+        .select("template_preference")
+        .eq("user_id", user.id)
+        .single();
+      if (data?.template_preference && RESUME_TEMPLATES.some((t) => t.id === data.template_preference)) {
+        setSelectedTemplate(data.template_preference);
+      }
+    }
+    loadTemplate();
   }, []);
 
-  const mergedResume = applyContactOverrides(resume);
+  async function handleTemplateChange(templateId: string) {
+    setSelectedTemplate(templateId);
+    const supabase = createClient();
+    const { data: { user } } = await supabase.auth.getUser();
+    if (!user) return;
+    await supabase
+      .from("base_resumes")
+      .update({ template_preference: templateId })
+      .eq("user_id", user.id);
+  }
+
+  const mergedResume = applyContactOverrides(resume, overrides);
   const namePart = mergedResume.contact?.full_name?.replace(/\s+/g, "_") || "Resume";
   const companyPart = companyName?.trim().replace(/\s+/g, "_") || "";
   const baseName = companyPart ? `${namePart}-${companyPart}` : namePart;
@@ -106,10 +140,7 @@ export default function ResumePDFDownloadButton({ resume, companyName }: Props) 
         <LayoutTemplate className="w-4 h-4" style={{ color: "var(--color-primary)", flexShrink: 0 }} />
         <select
           value={selectedTemplate}
-          onChange={(e) => {
-            setSelectedTemplate(e.target.value);
-            localStorage.setItem("resumeforge-template", e.target.value);
-          }}
+          onChange={(e) => handleTemplateChange(e.target.value)}
           style={{
             flex: 1,
             background: "transparent",
