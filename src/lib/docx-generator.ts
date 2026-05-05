@@ -1,55 +1,32 @@
-import { Document, Packer, Paragraph, TextRun, HeadingLevel, BorderStyle, AlignmentType, TabStopType, TabStopPosition } from "docx";
-import { ResumeData } from "@/lib/types";
+import { Document, Packer, Paragraph, TextRun, HeadingLevel, BorderStyle, AlignmentType, TabStopType, TabStopPosition, IRunOptions } from "docx";
+import { ResumeData, TemplateProfile } from "@/lib/types";
 
-export async function generateDocx(resume: ResumeData): Promise<Blob> {
+export async function generateDocx(resume: ResumeData, templateProfile?: TemplateProfile): Promise<Blob> {
   const sections: Paragraph[] = [];
 
-  // 1. Header (Contact Info)
-  sections.push(
-    new Paragraph({
-      alignment: AlignmentType.CENTER,
-      heading: HeadingLevel.HEADING_1,
-      children: [
-        new TextRun({
-          text: resume.contact.full_name,
-          bold: true,
-          size: 48, // 24pt
-        }),
-      ],
-      spacing: { after: 100 },
-    })
-  );
+  const fontFamily = templateProfile?.font_family || "Calibri";
+  const bodySize = (templateProfile?.font_size_body || 11) * 2; // docx uses half-points
+  const headerSize = (templateProfile?.font_size_header || 14) * 2;
+  const nameSize = (templateProfile?.font_size_name || 24) * 2;
+  const sectionOrder = templateProfile?.section_order || ["contact", "summary", "experience", "education", "skills", "projects"];
 
-  const contactItems = [
-    resume.contact.email,
-    resume.contact.phone,
-    resume.contact.location,
-    resume.contact.linkedin,
-    resume.contact.portfolio,
-  ].filter(Boolean) as string[];
-
-  sections.push(
-    new Paragraph({
-      alignment: AlignmentType.CENTER,
-      children: [
-        new TextRun({
-          text: contactItems.join(" | "),
-          size: 20, // 10pt
-        }),
-      ],
-      spacing: { after: 300 },
-    })
-  );
+  // Helper for text runs to consistently apply font
+  const createTextRun = (options: IRunOptions) => {
+    return new TextRun({
+      font: fontFamily,
+      ...options,
+    });
+  };
 
   // Helper for section headers
   const createSectionHeader = (title: string) => {
     return new Paragraph({
       heading: HeadingLevel.HEADING_2,
       children: [
-        new TextRun({
+        createTextRun({
           text: title.toUpperCase(),
           bold: true,
-          size: 24, // 12pt
+          size: headerSize,
         }),
       ],
       border: {
@@ -64,230 +41,284 @@ export async function generateDocx(resume: ResumeData): Promise<Blob> {
     });
   };
 
-  // 2. Summary
-  if (resume.summary) {
-    sections.push(createSectionHeader("Professional Summary"));
-    sections.push(
-      new Paragraph({
-        children: [new TextRun({ text: resume.summary, size: 20 })],
-        spacing: { after: 200 },
-      })
-    );
-  }
+  for (let sectionName of sectionOrder) {
+    sectionName = sectionName.toLowerCase();
 
-  // 3. Experience
-  if (resume.experience && resume.experience.length > 0) {
-    sections.push(createSectionHeader("Experience"));
-    for (const exp of resume.experience) {
-      // Company & Date Line
+    if (sectionName.includes("contact") || sectionName.includes("header") || sectionName.includes("name")) {
+      // 1. Header (Contact Info)
       sections.push(
         new Paragraph({
-          tabStops: [
-            {
-              type: TabStopType.RIGHT,
-              position: TabStopPosition.MAX,
-            },
-          ],
+          alignment: AlignmentType.CENTER,
           children: [
-            new TextRun({
-              text: exp.company,
+            createTextRun({
+              text: resume.contact.full_name,
               bold: true,
-              size: 22,
-            }),
-            new TextRun({
-              text: `\t${exp.start_date} - ${exp.end_date}`,
-              bold: true,
-              size: 20,
-            }),
-          ],
-          spacing: { before: 100 },
-        })
-      );
-
-      // Title & Location Line
-      sections.push(
-        new Paragraph({
-          tabStops: [
-            {
-              type: TabStopType.RIGHT,
-              position: TabStopPosition.MAX,
-            },
-          ],
-          children: [
-            new TextRun({
-              text: exp.title,
-              italics: true,
-              size: 20,
-            }),
-            new TextRun({
-              text: exp.location ? `\t${exp.location}` : "",
-              italics: true,
-              size: 20,
+              size: nameSize,
             }),
           ],
           spacing: { after: 100 },
         })
       );
 
-      // Bullets
-      for (const bullet of exp.bullets) {
+      const contactItems = [
+        resume.contact.email,
+        resume.contact.phone,
+        resume.contact.location,
+        resume.contact.linkedin,
+        resume.contact.portfolio,
+      ].filter(Boolean) as string[];
+
+      sections.push(
+        new Paragraph({
+          alignment: AlignmentType.CENTER,
+          children: [
+            createTextRun({
+              text: contactItems.join(" | "),
+              size: bodySize,
+            }),
+          ],
+          spacing: { after: 300 },
+        })
+      );
+    }
+
+    if (sectionName.includes("summary") && resume.summary) {
+      // 2. Summary
+      sections.push(createSectionHeader("Professional Summary"));
+      sections.push(
+        new Paragraph({
+          children: [createTextRun({ text: resume.summary, size: bodySize })],
+          spacing: { after: 200 },
+        })
+      );
+    }
+
+    if (sectionName.includes("experience") && resume.experience && resume.experience.length > 0) {
+      // 3. Experience
+      sections.push(createSectionHeader("Experience"));
+      for (const exp of resume.experience) {
+        // Company & Date Line
         sections.push(
           new Paragraph({
-            text: bullet,
-            bullet: { level: 0 },
-            style: "ListParagraph",
-            spacing: { after: 50 },
+            tabStops: [
+              {
+                type: TabStopType.RIGHT,
+                position: TabStopPosition.MAX,
+              },
+            ],
+            children: [
+              createTextRun({
+                text: exp.company,
+                bold: true,
+                size: bodySize,
+              }),
+              createTextRun({
+                text: `\t${exp.start_date} - ${exp.end_date}`,
+                bold: true,
+                size: bodySize,
+              }),
+            ],
+            spacing: { before: 100 },
           })
         );
-      }
-      sections.push(new Paragraph({ spacing: { after: 100 } })); // extra spacing between items
-    }
-  }
 
-  // 4. Education
-  if (resume.education && resume.education.length > 0) {
-    sections.push(createSectionHeader("Education"));
-    for (const edu of resume.education) {
-      sections.push(
-        new Paragraph({
-          tabStops: [
-            {
-              type: TabStopType.RIGHT,
-              position: TabStopPosition.MAX,
-            },
-          ],
-          children: [
-            new TextRun({
-              text: edu.institution,
-              bold: true,
-              size: 22,
-            }),
-            new TextRun({
-              text: `\t${edu.graduation_date}`,
-              bold: true,
-              size: 20,
-            }),
-          ],
-          spacing: { before: 100 },
-        })
-      );
+        // Title & Location Line
+        sections.push(
+          new Paragraph({
+            tabStops: [
+              {
+                type: TabStopType.RIGHT,
+                position: TabStopPosition.MAX,
+              },
+            ],
+            children: [
+              createTextRun({
+                text: exp.title,
+                italics: true,
+                size: bodySize,
+              }),
+              createTextRun({
+                text: exp.location ? `\t${exp.location}` : "",
+                italics: true,
+                size: bodySize,
+              }),
+            ],
+            spacing: { after: 100 },
+          })
+        );
 
-      sections.push(
-        new Paragraph({
-          tabStops: [
-            {
-              type: TabStopType.RIGHT,
-              position: TabStopPosition.MAX,
-            },
-          ],
-          children: [
-            new TextRun({
-              text: `${edu.degree}${edu.gpa ? ` (GPA: ${edu.gpa})` : ""}`,
-              italics: true,
-              size: 20,
-            }),
-            new TextRun({
-              text: edu.location ? `\t${edu.location}` : "",
-              italics: true,
-              size: 20,
-            }),
-          ],
-          spacing: { after: 100 },
-        })
-      );
-
-      if (edu.highlights) {
-        for (const highlight of edu.highlights) {
+        // Bullets
+        for (const bullet of exp.bullets) {
           sections.push(
             new Paragraph({
-              text: highlight,
+              children: [createTextRun({ text: bullet, size: bodySize })],
               bullet: { level: 0 },
               style: "ListParagraph",
               spacing: { after: 50 },
             })
           );
         }
+        sections.push(new Paragraph({ spacing: { after: 100 } })); // extra spacing between items
       }
-      sections.push(new Paragraph({ spacing: { after: 100 } }));
     }
-  }
 
-  // 5. Skills
-  if (resume.skills && Object.keys(resume.skills).length > 0) {
-    sections.push(createSectionHeader("Skills"));
-    for (const [category, skillsArray] of Object.entries(resume.skills)) {
-      sections.push(
-        new Paragraph({
-          children: [
-            new TextRun({
-              text: `${category}: `,
-              bold: true,
-              size: 20,
-            }),
-            new TextRun({
-              text: skillsArray.join(", "),
-              size: 20,
-            }),
-          ],
-          spacing: { after: 100 },
-        })
-      );
+    if (sectionName.includes("education") && resume.education && resume.education.length > 0) {
+      // 4. Education
+      sections.push(createSectionHeader("Education"));
+      for (const edu of resume.education) {
+        sections.push(
+          new Paragraph({
+            tabStops: [
+              {
+                type: TabStopType.RIGHT,
+                position: TabStopPosition.MAX,
+              },
+            ],
+            children: [
+              createTextRun({
+                text: edu.institution,
+                bold: true,
+                size: bodySize,
+              }),
+              createTextRun({
+                text: `\t${edu.graduation_date}`,
+                bold: true,
+                size: bodySize,
+              }),
+            ],
+            spacing: { before: 100 },
+          })
+        );
+
+        sections.push(
+          new Paragraph({
+            tabStops: [
+              {
+                type: TabStopType.RIGHT,
+                position: TabStopPosition.MAX,
+              },
+            ],
+            children: [
+              createTextRun({
+                text: `${edu.degree}${edu.gpa ? ` (GPA: ${edu.gpa})` : ""}`,
+                italics: true,
+                size: bodySize,
+              }),
+              createTextRun({
+                text: edu.location ? `\t${edu.location}` : "",
+                italics: true,
+                size: bodySize,
+              }),
+            ],
+            spacing: { after: 100 },
+          })
+        );
+
+        if (edu.highlights) {
+          for (const highlight of edu.highlights) {
+            sections.push(
+              new Paragraph({
+                children: [createTextRun({ text: highlight, size: bodySize })],
+                bullet: { level: 0 },
+                style: "ListParagraph",
+                spacing: { after: 50 },
+              })
+            );
+          }
+        }
+        sections.push(new Paragraph({ spacing: { after: 100 } }));
+      }
     }
-  }
 
-  // 6. Projects
-  if (resume.projects && resume.projects.length > 0) {
-    sections.push(createSectionHeader("Projects"));
-    for (const proj of resume.projects) {
-      sections.push(
-        new Paragraph({
-          tabStops: [
-            {
-              type: TabStopType.RIGHT,
-              position: TabStopPosition.MAX,
-            },
-          ],
-          children: [
-            new TextRun({
-              text: proj.name,
-              bold: true,
-              size: 22,
-            }),
-            new TextRun({
-              text: proj.url ? `\t${proj.url}` : "",
-              size: 18,
-              color: "555555",
-            }),
-          ],
-          spacing: { before: 100 },
-        })
-      );
+    if (sectionName.includes("skills") && resume.skills && Object.keys(resume.skills).length > 0) {
+      // 5. Skills
+      sections.push(createSectionHeader("Skills"));
+      for (const [category, skillsArray] of Object.entries(resume.skills)) {
+        sections.push(
+          new Paragraph({
+            children: [
+              createTextRun({
+                text: `${category}: `,
+                bold: true,
+                size: bodySize,
+              }),
+              createTextRun({
+                text: skillsArray.join(", "),
+                size: bodySize,
+              }),
+            ],
+            spacing: { after: 100 },
+          })
+        );
+      }
+    }
 
-      sections.push(
-        new Paragraph({
-          children: [
-            new TextRun({
-              text: `Technologies: ${proj.technologies.join(", ")}`,
-              italics: true,
-              size: 18,
-            }),
-          ],
-          spacing: { after: 50 },
-        })
-      );
+    if (sectionName.includes("project") && resume.projects && resume.projects.length > 0) {
+      // 6. Projects
+      sections.push(createSectionHeader("Projects"));
+      for (const proj of resume.projects) {
+        sections.push(
+          new Paragraph({
+            tabStops: [
+              {
+                type: TabStopType.RIGHT,
+                position: TabStopPosition.MAX,
+              },
+            ],
+            children: [
+              createTextRun({
+                text: proj.name,
+                bold: true,
+                size: bodySize,
+              }),
+              createTextRun({
+                text: proj.url ? `\t${proj.url}` : "",
+                size: bodySize - 4,
+                color: "555555",
+              }),
+            ],
+            spacing: { before: 100 },
+          })
+        );
 
-      sections.push(
-        new Paragraph({
-          text: proj.description,
-          bullet: { level: 0 },
-          style: "ListParagraph",
-          spacing: { after: 150 },
-        })
-      );
+        sections.push(
+          new Paragraph({
+            children: [
+              createTextRun({
+                text: `Technologies: ${proj.technologies.join(", ")}`,
+                italics: true,
+                size: bodySize - 4,
+              }),
+            ],
+            spacing: { after: 50 },
+          })
+        );
+
+        sections.push(
+          new Paragraph({
+            children: [createTextRun({ text: proj.description, size: bodySize })],
+            bullet: { level: 0 },
+            style: "ListParagraph",
+            spacing: { after: 150 },
+          })
+        );
+      }
     }
   }
 
   const doc = new Document({
+    styles: {
+      default: {
+        document: {
+          run: {
+            font: fontFamily,
+          },
+          paragraph: {
+            spacing: { line: Math.round((templateProfile?.line_spacing || 1.15) * 240) }
+          }
+        },
+      },
+    },
     sections: [
       {
         properties: {

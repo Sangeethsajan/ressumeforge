@@ -3,6 +3,7 @@
 import { useState, useEffect, useCallback } from "react";
 import { createClient } from "@/lib/supabase/client";
 import ResumePreview from "@/components/ResumePreview";
+import EditableResumePreview from "@/components/EditableResumePreview";
 import KeywordAnalysisCard from "@/components/KeywordAnalysis";
 import type {
   ResumeData,
@@ -10,8 +11,7 @@ import type {
   CompanyInsights,
   BaseResumeRow,
 } from "@/lib/types";
-import { generateDocx } from "@/lib/docx-generator";
-import { saveAs } from "file-saver";
+
 import dynamic from "next/dynamic";
 import { FileText, FolderOpen, Sparkles, FileEdit, Mic, Check, Save, ClipboardCheck, Lightbulb, Building } from "lucide-react";
 
@@ -21,8 +21,8 @@ const ResumePDFDownloadButton = dynamic(
     ssr: false, 
     loading: () => (
       <div style={{ flex: 1, display: "flex" }}>
-        <button className="btn btn-primary" style={{ width: "100%" }} disabled>
-          Loading PDF...
+        <button className="btn btn-secondary" style={{ width: "100%" }} disabled>
+          Loading templates...
         </button>
       </div>
     ) 
@@ -84,8 +84,7 @@ export default function WorkspacePage() {
   const [saving, setSaving] = useState(false);
   const [saved, setSaved] = useState(false);
 
-  // DOCX download
-  const [downloadingDocx, setDownloadingDocx] = useState(false);
+
 
   // Load base resume
   const loadBaseResume = useCallback(async () => {
@@ -140,6 +139,8 @@ export default function WorkspacePage() {
       setUploading(false);
     }
   }
+
+
 
   // Generate
   async function handleGenerate() {
@@ -277,19 +278,7 @@ export default function WorkspacePage() {
     }
   }
 
-  // Download DOCX
-  async function handleDownloadDocx() {
-    if (!tailoredResume) return;
-    setDownloadingDocx(true);
-    try {
-      const blob = await generateDocx(tailoredResume);
-      saveAs(blob, `${tailoredResume.contact.full_name.replace(/\s+/g, "_")}_Resume.docx`);
-    } catch {
-      setGenError("Failed to generate DOCX file");
-    } finally {
-      setDownloadingDocx(false);
-    }
-  }
+
 
   // ─── RENDER ─────────────────────────────────────────────────
 
@@ -387,7 +376,7 @@ export default function WorkspacePage() {
             </div>
           ) : (
             /* Resume preview */
-            <div>
+            <div style={{ display: "flex", flexDirection: "column", height: "100%" }}>
               {/* Toggle bar */}
               {tailoredResume && (
                 <div
@@ -399,6 +388,7 @@ export default function WorkspacePage() {
                     background: "var(--color-bg)",
                     borderRadius: "var(--radius-sm)",
                     border: "1px solid var(--color-border)",
+                    flexShrink: 0,
                   }}
                 >
                   <button
@@ -441,13 +431,19 @@ export default function WorkspacePage() {
                 </div>
               )}
 
-              <ResumePreview
-                resume={
-                  viewMode === "tailored" && tailoredResume
-                    ? tailoredResume
-                    : baseResume
-                }
-              />
+
+
+
+              <div style={{ flex: 1, overflow: "auto", position: "relative" }}>
+                {viewMode === "tailored" && tailoredResume ? (
+                  <EditableResumePreview
+                    resume={tailoredResume}
+                    onChange={setTailoredResume}
+                  />
+                ) : (
+                  <ResumePreview resume={baseResume} />
+                )}
+              </div>
             </div>
           )}
         </div>
@@ -565,18 +561,11 @@ export default function WorkspacePage() {
             {/* Action buttons */}
             {tailoredResume && (
               <div className="animate-slide-up" style={{ display: "flex", flexDirection: "column", gap: "8px" }}>
-                <div style={{ display: "flex", gap: "8px" }}>
-                  <ResumePDFDownloadButton resume={tailoredResume} />
-
-                  <button
-                    onClick={handleDownloadDocx}
-                    className="btn btn-primary"
-                    disabled={downloadingDocx}
-                    style={{ flex: 1 }}
-                  >
-                    {downloadingDocx ? "Preparing..." : <><FileEdit className="w-4 h-4 inline mr-2" /> Download DOCX</>}
-                  </button>
-                </div>
+                {/* PDF download using HTML templates */}
+                <ResumePDFDownloadButton
+                  resume={tailoredResume}
+                  companyName={companyName}
+                />
 
                 <button
                   onClick={handleCoverLetter}

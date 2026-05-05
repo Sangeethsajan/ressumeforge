@@ -8,6 +8,7 @@ export interface ResumeContact {
   linkedin?: string;
   github?: string;
   portfolio?: string;
+  website?: string;
 }
 
 export interface ResumeExperience {
@@ -88,7 +89,8 @@ export interface TemplateProfile {
   margins: { top: number; bottom: number; left: number; right: number };
   layout: "single_column" | "two_column" | "sidebar";
   sidebar_position: "left" | "right" | null;
-  sidebar_width_percent: number | null;
+  sidebar_width_percent?: number;
+  custom_template_url?: string;
   section_header_style:
     | "bold_uppercase_line"
     | "bold_only"

@@ -4,10 +4,11 @@ import { useState, useEffect } from "react";
 import { usePathname, useRouter } from "next/navigation";
 import { createClient } from "@/lib/supabase/client";
 import { ThemeToggle } from "@/components/ThemeToggle";
-import { Zap, BarChart, Settings, Hammer, Menu, LogOut } from "lucide-react";
+import { Zap, BarChart, Settings, Hammer, Menu, LogOut, LayoutTemplate } from "lucide-react";
 
 const NAV_ITEMS = [
   { href: "/dashboard", label: "Workspace", icon: <Zap className="w-4 h-4" /> },
+  { href: "/dashboard/templates", label: "Templates", icon: <LayoutTemplate className="w-4 h-4" /> },
   { href: "/dashboard/tracker", label: "Tracker", icon: <BarChart className="w-4 h-4" /> },
   { href: "/dashboard/settings", label: "Settings", icon: <Settings className="w-4 h-4" /> },
 ];

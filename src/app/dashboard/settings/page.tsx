@@ -3,7 +3,8 @@
 import { useState, useEffect, useCallback } from "react";
 import { createClient } from "@/lib/supabase/client";
 import type { BaseResumeRow, ProfileRow } from "@/lib/types";
-import { FileText, FolderOpen } from "lucide-react";
+import { getContactOverrides, saveContactOverrides, ContactOverrides, ContactLink } from "@/lib/contact-overrides";
+import { FileText, FolderOpen, Plus, Trash2, Save, Link, User, Mail, Phone, MapPin } from "lucide-react";
 
 export default function SettingsPage() {
   const supabase = createClient();
@@ -11,10 +12,16 @@ export default function SettingsPage() {
   const [baseResume, setBaseResume] = useState<BaseResumeRow | null>(null);
   const [loading, setLoading] = useState(true);
   const [uploading, setUploading] = useState(false);
-  const [savingName, setSavingName] = useState(false);
-  const [fullName, setFullName] = useState("");
   const [error, setError] = useState("");
   const [success, setSuccess] = useState("");
+
+  // Contact overrides
+  const [contactName, setContactName] = useState("");
+  const [contactEmail, setContactEmail] = useState("");
+  const [contactPhone, setContactPhone] = useState("");
+  const [contactLocation, setContactLocation] = useState("");
+  const [contactLinks, setContactLinks] = useState<ContactLink[]>([]);
+  const [savingContact, setSavingContact] = useState(false);
 
   const loadData = useCallback(async () => {
     const { data: { user } } = await supabase.auth.getUser();
@@ -27,11 +34,19 @@ export default function SettingsPage() {
 
     if (profileRes.data) {
       setProfile(profileRes.data as unknown as ProfileRow);
-      setFullName((profileRes.data as unknown as ProfileRow).full_name || "");
     }
     if (resumeRes.data) {
       setBaseResume(resumeRes.data as unknown as BaseResumeRow);
     }
+
+    // Load contact overrides from localStorage
+    const overrides = getContactOverrides();
+    setContactName(overrides.full_name);
+    setContactEmail(overrides.email);
+    setContactPhone(overrides.phone);
+    setContactLocation(overrides.location);
+    setContactLinks(overrides.links.length > 0 ? overrides.links : []);
+
     setLoading(false);
   }, [supabase]);
 
@@ -39,24 +54,38 @@ export default function SettingsPage() {
     loadData();
   }, [loadData]);
 
-  async function handleUpdateName(e: React.FormEvent) {
+  function handleSaveContact(e: React.FormEvent) {
     e.preventDefault();
-    setSavingName(true);
+    setSavingContact(true);
     setError("");
     setSuccess("");
 
-    const { error: err } = await supabase
-      .from("profiles")
-      .update({ full_name: fullName, updated_at: new Date().toISOString() })
-      .eq("id", profile?.id);
+    const overrides: ContactOverrides = {
+      full_name: contactName,
+      email: contactEmail,
+      phone: contactPhone,
+      location: contactLocation,
+      links: contactLinks.filter((l) => l.text.trim() || l.url.trim()),
+    };
+    saveContactOverrides(overrides);
+    setSuccess("Contact info saved!");
+    setTimeout(() => setSuccess(""), 3000);
+    setSavingContact(false);
+  }
 
-    if (err) {
-      setError("Failed to update name");
-    } else {
-      setSuccess("Name updated!");
-      setTimeout(() => setSuccess(""), 3000);
-    }
-    setSavingName(false);
+  function addLink() {
+    if (contactLinks.length >= 3) return;
+    setContactLinks([...contactLinks, { text: "", url: "" }]);
+  }
+
+  function updateLink(index: number, field: "text" | "url", value: string) {
+    const updated = [...contactLinks];
+    updated[index] = { ...updated[index], [field]: value };
+    setContactLinks(updated);
+  }
+
+  function removeLink(index: number) {
+    setContactLinks(contactLinks.filter((_, i) => i !== index));
   }
 
   async function handleUpload(e: React.ChangeEvent<HTMLInputElement>) {
@@ -102,17 +131,11 @@ export default function SettingsPage() {
   }
 
   async function handleDeleteAccount() {
-    if (
-      !confirm(
-        "Delete your account and all data? This cannot be undone."
-      )
-    )
-      return;
+    if (!confirm("Delete your account and all data? This cannot be undone.")) return;
 
     const { data: { user } } = await supabase.auth.getUser();
     if (!user) return;
 
-    // Delete user data
     await supabase.from("job_applications").delete().eq("user_id", user.id);
     await supabase.from("base_resumes").delete().eq("user_id", user.id);
     await supabase.from("profiles").delete().eq("id", user.id);
@@ -127,6 +150,14 @@ export default function SettingsPage() {
       </div>
     );
   }
+
+  const labelStyle = {
+    display: "block" as const,
+    fontSize: "13px",
+    fontWeight: 500 as const,
+    color: "var(--color-text-muted)",
+    marginBottom: "6px",
+  };
 
   return (
     <div style={{ padding: "24px", maxWidth: "640px", margin: "0 auto" }}>
@@ -166,56 +197,137 @@ export default function SettingsPage() {
         </div>
       )}
 
-      {/* Profile */}
+      {/* Resume Contact Info */}
       <div className="card" style={{ marginBottom: "24px" }}>
-        <h2 style={{ fontSize: "16px", fontWeight: 600, marginBottom: "16px" }}>
-          Profile
+        <h2 style={{ fontSize: "16px", fontWeight: 600, marginBottom: "4px" }}>
+          Resume Contact Info
         </h2>
-        <form onSubmit={handleUpdateName}>
+        <p style={{ fontSize: "12px", color: "var(--color-text-muted)", marginBottom: "16px" }}>
+          This information will appear in the header of your downloaded resumes.
+        </p>
+        <form onSubmit={handleSaveContact}>
+          {/* Name */}
           <div style={{ marginBottom: "12px" }}>
-            <label
-              style={{
-                display: "block",
-                fontSize: "13px",
-                fontWeight: 500,
-                color: "var(--color-text-muted)",
-                marginBottom: "6px",
-              }}
-            >
-              Email
-            </label>
-            <input
-              className="input"
-              value={profile?.email || ""}
-              disabled
-              style={{ opacity: 0.5 }}
-            />
-          </div>
-          <div style={{ marginBottom: "16px" }}>
-            <label
-              style={{
-                display: "block",
-                fontSize: "13px",
-                fontWeight: 500,
-                color: "var(--color-text-muted)",
-                marginBottom: "6px",
-              }}
-            >
+            <label style={labelStyle}>
+              <User className="w-3.5 h-3.5 inline mr-1" style={{ verticalAlign: "-2px" }} />
               Full Name
             </label>
             <input
               className="input"
-              value={fullName}
-              onChange={(e) => setFullName(e.target.value)}
-              placeholder="Your name"
+              value={contactName}
+              onChange={(e) => setContactName(e.target.value)}
+              placeholder="e.g. Alex Johnson"
             />
           </div>
+
+          {/* Email */}
+          <div style={{ marginBottom: "12px" }}>
+            <label style={labelStyle}>
+              <Mail className="w-3.5 h-3.5 inline mr-1" style={{ verticalAlign: "-2px" }} />
+              Email
+            </label>
+            <input
+              className="input"
+              type="email"
+              value={contactEmail}
+              onChange={(e) => setContactEmail(e.target.value)}
+              placeholder="e.g. alex@example.com"
+            />
+          </div>
+
+          {/* Phone */}
+          <div style={{ marginBottom: "12px" }}>
+            <label style={labelStyle}>
+              <Phone className="w-3.5 h-3.5 inline mr-1" style={{ verticalAlign: "-2px" }} />
+              Phone
+            </label>
+            <input
+              className="input"
+              value={contactPhone}
+              onChange={(e) => setContactPhone(e.target.value)}
+              placeholder="e.g. +1 (555) 123-4567"
+            />
+          </div>
+
+          {/* Location */}
+          <div style={{ marginBottom: "16px" }}>
+            <label style={labelStyle}>
+              <MapPin className="w-3.5 h-3.5 inline mr-1" style={{ verticalAlign: "-2px" }} />
+              Location
+            </label>
+            <input
+              className="input"
+              value={contactLocation}
+              onChange={(e) => setContactLocation(e.target.value)}
+              placeholder="e.g. San Francisco, CA"
+            />
+          </div>
+
+          {/* Custom Links */}
+          <div style={{ marginBottom: "16px" }}>
+            <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: "8px" }}>
+              <label style={{ ...labelStyle, marginBottom: 0 }}>
+                <Link className="w-3.5 h-3.5 inline mr-1" style={{ verticalAlign: "-2px" }} />
+                Custom Links (max 3)
+              </label>
+              {contactLinks.length < 3 && (
+                <button
+                  type="button"
+                  onClick={addLink}
+                  className="btn btn-ghost"
+                  style={{ padding: "4px 8px", fontSize: "12px" }}
+                >
+                  <Plus className="w-3.5 h-3.5" /> Add
+                </button>
+              )}
+            </div>
+            <p style={{ fontSize: "11px", color: "var(--color-text-dim)", marginBottom: "8px" }}>
+              Add links like LinkedIn, GitHub, Portfolio — the text you enter is what appears on the resume.
+            </p>
+            {contactLinks.map((link, i) => (
+              <div
+                key={i}
+                style={{
+                  display: "flex",
+                  gap: "8px",
+                  marginBottom: "8px",
+                  alignItems: "center",
+                }}
+              >
+                <input
+                  className="input"
+                  value={link.text}
+                  onChange={(e) => updateLink(i, "text", e.target.value)}
+                  placeholder="Display text (e.g. linkedin.com/in/alex)"
+                  style={{ flex: 1 }}
+                />
+                <input
+                  className="input"
+                  value={link.url}
+                  onChange={(e) => updateLink(i, "url", e.target.value)}
+                  placeholder="URL (e.g. https://linkedin.com/in/alex)"
+                  style={{ flex: 1 }}
+                />
+                <button
+                  type="button"
+                  onClick={() => removeLink(i)}
+                  className="btn btn-ghost"
+                  style={{ padding: "8px", color: "var(--color-danger)", flexShrink: 0 }}
+                >
+                  <Trash2 className="w-4 h-4" />
+                </button>
+              </div>
+            ))}
+          </div>
+
           <button
             type="submit"
             className="btn btn-primary"
-            disabled={savingName}
+            disabled={savingContact}
+            style={{ width: "100%" }}
           >
-            {savingName ? "Saving..." : "Save"}
+            <Save className="w-4 h-4" />
+            {savingContact ? "Saving..." : "Save Contact Info"}
           </button>
         </form>
       </div>
@@ -345,7 +457,7 @@ export default function SettingsPage() {
           Permanently delete your account and all associated data.
         </p>
         <button onClick={handleDeleteAccount} className="btn btn-danger">
-          Delete Account & All Data
+          Delete Account &amp; All Data
         </button>
       </div>
     </div>
